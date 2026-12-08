@@ -19,6 +19,8 @@ def compute_refund(t: Tenant, res: Reservation, now: datetime) -> dict:
     gross = round(base * pct / 100, 2)
     remaining = round(res.total_paid - res.already_refunded, 2)
     net = max(0.0, min(gross - res.already_refunded, remaining))
-    return {"days_before": days, "pct": pct, "refundable_base": round(base, 2),
+    src = t.sources.get("cancellation", {})
+    cite = f" [{src.get('doc','')} {src.get('section','')}]" if src else ""
+    return {"days_before": days, "src": src, "rule_cite": rule_text + cite, "pct": pct, "refundable_base": round(base, 2),
             "net": round(net, 2), "fee": t.nonrefundable_fee, "rule": rule_text,
             "full_base_remaining": round(max(0.0, min(base - res.already_refunded, remaining)), 2)}

@@ -40,6 +40,7 @@ CATEGORIES = [  # order matters
     ("wifi", r"wi-?fi|internet|router"),
     ("hvac", r"\bheat\b|\bac\b|a/c|air.?condition|furnace|thermostat|hvac"),
     ("plumbing", r"leak|clog|toilet|sink|shower|drain|pipe|hot water|water heater|flood"),
+    ("general", r"\bbulbs?\b|burn(t|ed)[ -]?out|batter(y|ies)|remote control|curtain|towel|toilet paper"),
     ("electrical", r"power|outlet|breaker|spark|light|bulb|electric"),
     ("appliance", r"stove|oven|dishwasher|washer|dryer|fridge|refrigerator|microwave|\btv\b"),
     ("cleaning", r"dirty|stain|hair|trash|smell|mold"),

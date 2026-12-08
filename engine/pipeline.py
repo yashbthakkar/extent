@@ -19,6 +19,10 @@ def process(world: World, t: Tenant, res: Reservation, req: Request, use_llm: bo
     def step(name: str, status: str, detail: str):
         out.trace.append({"step": name, "status": status, "detail": detail})
 
+    # 0 ---- lineage: where does the data behind this decision come from?
+    step("0. Data lineage", "OK", f"reservation: {res.source or 'n/a'} | policy: {t.pack.get('doc','n/a')} {t.pack.get('version','')} "
+         f"(approved by {t.pack.get('approved_by','n/a')} on {t.pack.get('approved_at','n/a')}) | tools: mock adapters")
+
     # 1 ---- intake
     inj, legal = nlu.has_injection(req.message), nlu.has_legal(req.message)
     step("1. Intake & safety scan", "WARN" if (inj or legal) else "OK",

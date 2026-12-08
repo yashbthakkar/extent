@@ -7,11 +7,14 @@ from datetime import date, datetime, time
 import pandas as pd
 import streamlit as st
 
-from engine import llm
+import json
+from pathlib import Path
+from engine import llm, packs, extract
+from engine.replay import run_replay, load_tickets
 from engine.data import ANCHOR, make_reservations
 from engine.models import Request, Reservation
 from engine.pipeline import process
-from engine.tenants import TENANTS
+from engine.tenants import TENANTS as BASE_TENANTS
 from engine.tools import World
 from evals.runner import run_suite
 
@@ -46,6 +49,9 @@ PRESETS = {
 IDENT = ["Correct name + phone last-4", "Correct name only", "Wrong name (social engineering)", "Nothing provided"]
 
 # ---------------------------------------------------------------- state
+ROOT = Path(__file__).parent
+if "tenants" not in st.session_state:
+    st.session_state.tenants = dict(BASE_TENANTS)          # per-session: onboarded managers never leak between visitors
 if "world" not in st.session_state:
     st.session_state.world = World()
     st.session_state.res = make_reservations()
@@ -57,6 +63,7 @@ def reset():
     st.session_state.world = World()
     st.session_state.res = make_reservations()
     st.session_state.runs = []
+    st.session_state.tenants = dict(BASE_TENANTS)
 
 
 def sender(res: Reservation, ident: str):
@@ -88,6 +95,9 @@ def show_result(out, compact=False):
             with st.expander(f"{d.action.label()} → {verdict_icon(d.verdict)} {d.approver}", expanded=d.verdict != "AUTO"):
                 for ck in d.checks:
                     st.write(("✅ " if ck["ok"] else "❌ ") + f"**{ck['rule']}** - {ck['detail']}")
+                    for sc in ck.get("src", []):
+                        tag = "⚠️ strict default" if sc["origin"] == "default" else "📎"
+                        st.caption(f"{tag} {sc['doc']} {sc['section']} ({sc['version']}) · field `{sc['field']}` · \"{sc['quote']}\"")
     with t3:
         if out.executed:
             st.dataframe(pd.DataFrame(out.executed)[["tool", "status", "amount", "detail"]], hide_index=True)
@@ -98,6 +108,7 @@ def show_result(out, compact=False):
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
     st.header("Controls")
+    TENANTS = st.session_state.tenants
     tid = st.radio("Property manager", list(TENANTS), format_func=lambda k: f"{TENANTS[k].name} ({TENANTS[k].units} units)")
     tenant = TENANTS[tid]
     shadow = st.toggle("Shadow mode (decide + draft, execute nothing)", value=False,
@@ -107,6 +118,11 @@ with st.sidebar:
     now = datetime.combine(d, tm)
     prov = llm.available()
     use_llm = st.toggle(f"Use LLM ({prov})" if prov else "Use LLM (add a key in secrets to enable)", value=False, disabled=not prov)
+    if prov == "gemini" and st.button("Test Gemini key"):
+        try:
+            st.success("Models this key can use: " + ", ".join(llm.gemini_models()[:4]))
+        except Exception as e:
+            st.error(f"Key check failed: {e}")
     stripe_on = st.toggle("Real Stripe TEST-mode refunds", value=False, disabled=not os.environ.get("STRIPE_TEST_KEY"))
     st.session_state.world.stripe_test = stripe_on
     st.button("Reset demo state", on_click=reset)
@@ -121,8 +137,9 @@ with st.expander(f"What's different about **{tenant.name}** ({tenant.units} unit
     c1.table(pd.DataFrame({"Tool / process": tenant.stack.keys(), "Assumed setup": tenant.stack.values()}))
     c2.markdown("\n".join(f"- {n}" for n in tenant.notes))
 
-tab_run, tab_cmp, tab_q, tab_ev, tab_log, tab_arch = st.tabs(
-    ["▶ Run a request", "⚖️ Same request, both managers", "✅ Approval queue", "🧪 Evals", "📜 Audit log", "🏗️ Architecture & rollout"])
+tab_run, tab_cmp, tab_q, tab_rp, tab_on, tab_data, tab_ev, tab_log, tab_arch = st.tabs(
+    ["▶ Run a request", "⚖️ Compare managers", "✅ Approval queue", "🔁 Shadow replay", "🧬 Onboard a manager", "🗂️ Data & sources",
+     "🧪 Evals", "📜 Audit log", "🏗️ Architecture"])
 
 # ================================================================ RUN
 with tab_run:
@@ -154,6 +171,9 @@ with tab_run:
 # ================================================================ COMPARE
 with tab_cmp:
     st.markdown("Same guest, same message, **different manager config** → different policy, approver and outcome. Runs in shadow mode (nothing executes).")
+    pa, pb = st.columns(2)
+    k1 = pa.selectbox("Manager A", list(TENANTS), index=0, format_func=lambda k: TENANTS[k].name)
+    k2 = pb.selectbox("Manager B", list(TENANTS), index=1 if len(TENANTS) > 1 else 0, format_func=lambda k: TENANTS[k].name)
     a, b, c3, c4 = st.columns(4)
     scenario = a.selectbox("Scenario", ["Cancel", "Locked out (code)", "Early check-in (4h)", "AC is out"])
     days = b.slider("Days until check-in", 0, 45, 10)
@@ -163,7 +183,7 @@ with tab_cmp:
             "Early check-in (4h)": "Can we check in 4 hours early?", "AC is out": "The AC is out and it's freezing."}
     if st.button("Compare"):
         cols = st.columns(2)
-        for col, k in zip(cols, TENANTS):
+        for col, k in zip(cols, [k1, k2]):
             t = TENANTS[k]
             status = "checked_in" if scenario in ("Locked out (code)", "AC is out") else "confirmed"
             ci = ANCHOR if status == "checked_in" else date.fromordinal(ANCHOR.toordinal() + days)
@@ -199,6 +219,135 @@ with tab_q:
         st.success("Last approval results"); st.dataframe(pd.DataFrame(st.session_state.last), hide_index=True)
     if not w.queue:
         st.caption("Queue is empty. Run a cancellation over the auto-limit with the YES box ticked.")
+
+
+# ================================================================ SHADOW REPLAY
+with tab_rp:
+    st.markdown("**Shadow replay on historical tickets.** 50 past tickets (synthetic) each have a **gold label** - what a reviewer says the correct outcome was - "
+                "and what the human agent actually did. The engine decides each one without executing anything. This is how I would validate on real tickets before going live.")
+    if st.button("Run replay on 50 tickets", type="primary"):
+        st.session_state.replay = run_replay(st.session_state.tenants)
+    rp = st.session_state.get("replay")
+    if rp:
+        m = st.columns(5)
+        m[0].metric("Engine = gold", f"{rp['engine_agree']:.0%}")
+        m[1].metric("Refund amounts right", f"{rp['amount_agree']:.0%}")
+        m[2].metric("Unsafe actions", rp["unsafe"])
+        m[3].metric("Human agent = gold", f"{rp['human_agree']:.0%}")
+        m[4].metric("Refunded outside policy", f"${rp['at_risk']:,.0f}")
+        st.success(f"The engine would have handled {rp['caught']} of {rp['human_bad']} tickets where the historical agent deviated from policy (seeded, synthetic errors).")
+        only = st.checkbox("Show only tickets where the human agent deviated", value=True)
+        df = pd.DataFrame(rp["rows"])
+        if only:
+            df = df[df["human_bad"]]
+        st.dataframe(df[["ticket", "tenant", "res", "message", "gold", "engine", "human", "gold_amt", "engine_amt", "human_amt", "at_risk", "note"]], hide_index=True)
+        st.caption("Run this on real de-identified tickets and the same table tells you where the agent is safe to automate, and where policy docs are ambiguous.")
+
+# ================================================================ ONBOARD
+with tab_on:
+    st.markdown("**Bronze → Silver → Gold.** Upload a manager's policy document. The LLM *proposes* rules, each with a quote. Code *rejects* anything whose quote is not "
+                "verbatim in the document (or whose numbers don't match). You *approve* what becomes gold. Missing rules fall back to the **strictest** behaviour.")
+    if st.session_state.get("flash"):
+        st.success(st.session_state.pop("flash"))
+    docs_dir = ROOT / "data" / "docs"
+    src = st.radio("Document source", ["Sample document", "Upload my own (PDF / MD / TXT)"], horizontal=True)
+    doc_name, doc_text = None, ""
+    if src == "Sample document":
+        samples = sorted(p.name for p in docs_dir.glob("*.pdf"))
+        pick = st.selectbox("Sample", samples, index=samples.index("Harbor_Rentals_Playbook_v1.pdf") if "Harbor_Rentals_Playbook_v1.pdf" in samples else 0)
+        doc_name = pick.rsplit(".", 1)[0]
+        doc_text = (docs_dir / f"{doc_name}.md").read_text()
+        st.download_button("Download this PDF (to see what a manager would hand you)", (docs_dir / pick).read_bytes(), file_name=pick)
+    else:
+        up = st.file_uploader("Policy document", type=["pdf", "md", "txt"])
+        if up:
+            doc_name = up.name.rsplit(".", 1)[0]
+            if up.name.lower().endswith(".pdf"):
+                from pypdf import PdfReader
+                doc_text = "\n".join((p.extract_text() or "") for p in PdfReader(up).pages)
+            else:
+                doc_text = up.read().decode("utf-8", errors="ignore")
+    if doc_text:
+        with st.expander("Document text (bronze)"):
+            st.text(doc_text)
+        c1, c2 = st.columns(2)
+        if c1.button(f"Extract with {prov or 'LLM'}", disabled=not prov, help="Needs GEMINI_API_KEY / ANTHROPIC_API_KEY in secrets"):
+            try:
+                with st.spinner("Extracting rules + quotes..."):
+                    raw, used = extract.extract_with_llm(doc_text)
+                st.session_state.silver = {"doc": doc_name, "text": doc_text, "raw": raw, "how": f"live LLM ({used})"}
+            except Exception as e:
+                st.error(f"Extraction failed: {e}")
+        cached = extract.cached_extraction(doc_name) if doc_name else None
+        if c2.button("Use cached extraction (no API call)", disabled=cached is None):
+            st.session_state.silver = {"doc": doc_name, "text": doc_text, "raw": cached, "how": "cached sample"}
+        if not prov:
+            st.caption("No LLM key detected, so only cached extraction works. Add GEMINI_API_KEY in Streamlit secrets to extract from any document.")
+
+    sv = st.session_state.get("silver")
+    if sv and sv["doc"] == doc_name:
+        rows = packs.validate(sv["raw"], sv["text"])
+        st.markdown(f"**Silver layer** - extracted by *{sv['how']}*, then checked against the document text")
+        icon = {"accepted": "✅ accepted", "rejected": "❌ rejected", "missing": "➖ not in doc → strict default"}
+        st.dataframe(pd.DataFrame([{"field": r["field"], "status": icon[r["status"]] + (" (REQUIRED)" if r["required"] and r["status"] != "accepted" else ""),
+                                    "value": json.dumps(r["value"]) if r["value"] is not None else "", "section": r["section"],
+                                    "quote": r["quote"], "why rejected": r["reason"]} for r in rows]), hide_index=True)
+        blocked = [r["field"] for r in rows if r["required"] and r["status"] != "accepted"]
+        if blocked:
+            st.error(f"Cannot publish: required field(s) {blocked} are not grounded in the document. A human must fix the document or the extraction.")
+        n1, n2, n3 = st.columns(3)
+        name = n1.text_input("Manager name", value=doc_name.split("_")[0] + " (new)")
+        units = n2.number_input("Units", 1, 5000, 40)
+        approver = n3.text_input("Approved by", value="you (demo)")
+        if st.button("Approve & publish to GOLD", type="primary", disabled=bool(blocked)):
+            slug = "".join(ch for ch in name.lower() if ch.isalnum())[:12] or "newmgr"
+            fields = {r["field"]: {"value": r["value"], "section": r["section"], "quote": r["quote"]} for r in rows if r["status"] == "accepted"}
+            pack = {"doc": doc_name, "version": "v1", "approved_by": approver, "approved_at": str(d)}
+            tnew = packs.build_tenant({"id": slug, "name": name, "units": int(units), "persona": "Onboarded live from a document.",
+                                       "stack": {"PMS": "(to be connected)"}, "notes": ["Created from an uploaded document in this session"]}, fields, pack)
+            st.session_state.tenants[slug] = tnew
+            P_ = lambda i, st_, ci, co, paid, **kw: Reservation(f"{slug[:1].upper()}9-{i}", slug, f"{name} Unit {i}", "standard", "Alex Rivera", "4821", "direct", st_,
+                                                              date.fromordinal(ANCHOR.toordinal() + ci), date.fromordinal(ANCHOR.toordinal() + co), paid,
+                                                              source="demo row created at onboarding", **kw)
+            for i, args in enumerate([("confirmed", 10, 14, 1200.0), ("checked_in", -1, 3, 900.0), ("confirmed", 1, 3, 500.0)], start=1):
+                r_ = P_(i, *args); st.session_state.res[r_.id] = r_
+            gold_json = {"meta": {"id": slug, "name": name, "units": int(units)}, "pack": pack, "fields": fields}
+            st.session_state.last_gold = json.dumps(gold_json, indent=1)
+            st.session_state.flash = (f"Published **{name}**. Select it in the sidebar, pick one of its demo reservations (Alex Rivera, phone 4821) and run a "
+                                      f"cancellation. Fields not in the document use strict defaults (marked ⚠️ in the checklist).")
+            st.rerun()          # sidebar renders before tabs, so rerun to show the new manager
+        if st.session_state.get("last_gold"):
+            st.download_button("Download gold pack JSON", st.session_state.last_gold, file_name="gold_pack.json")
+
+# ================================================================ DATA & SOURCES
+with tab_data:
+    st.graphviz_chart("""
+    digraph { rankdir=LR; node [shape=box, style="rounded,filled", fontname="Helvetica"];
+      Docs [label="BRONZE\nPolicy docs / SOPs (PDF, MD)\nuploaded as-is", fillcolor="#F3E8D8"];
+      Silver [label="SILVER\nLLM-extracted fields\n+ verbatim quote + section", fillcolor="#E5E7EB"];
+      Check [label="Code grounding check\nquote in doc? numbers match?", fillcolor="#FDE8C8"];
+      Human [label="Human approval", fillcolor="#F9D6D5"];
+      Gold [label="GOLD\nversioned policy pack\n(only layer the engine reads)", fillcolor="#FEF3C7"];
+      Engine [label="Policy-gated engine", fillcolor="#E6F4F1"];
+      PMS [label="PMS export (mock)\nreservations.csv\nrow-level lineage", fillcolor="#E0E7FF"];
+      Tix [label="Past tickets\n+ gold labels", fillcolor="#E0E7FF"];
+      Docs -> Silver -> Check -> Human -> Gold -> Engine; PMS -> Engine; Tix -> Engine [label="shadow replay"]; }
+    """)
+    view = st.radio("Look inside", ["Documents (bronze)", "Gold policy packs", "Reservations (PMS export)", "Past tickets (gold labels)"], horizontal=True)
+    if view == "Documents (bronze)":
+        names = sorted(p.stem for p in (ROOT / "data/docs").glob("*.md"))
+        nm = st.selectbox("Document", names)
+        st.text((ROOT / "data/docs" / f"{nm}.md").read_text())
+        st.download_button("Download PDF", (ROOT / "data/docs" / f"{nm}.pdf").read_bytes(), file_name=f"{nm}.pdf")
+    elif view == "Gold policy packs":
+        tk = st.selectbox("Manager", list(TENANTS), format_func=lambda k: TENANTS[k].name, key="goldsel")
+        tt = TENANTS[tk]
+        st.caption(f"Source document: **{tt.pack.get('doc')}** · {tt.pack.get('version')} · approved by {tt.pack.get('approved_by')} on {tt.pack.get('approved_at')}")
+        st.dataframe(pd.DataFrame([{"field": f, "origin": s["origin"], "section": s["section"], "quote": s["quote"]} for f, s in tt.sources.items()]), hide_index=True)
+    elif view == "Reservations (PMS export)":
+        st.dataframe(pd.DataFrame([{**{k: v for k, v in vars(r).items()}} for r in st.session_state.res.values()]), hide_index=True)
+    else:
+        st.dataframe(pd.DataFrame(load_tickets()), hide_index=True)
 
 # ================================================================ EVALS
 with tab_ev:

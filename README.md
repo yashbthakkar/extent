@@ -6,11 +6,22 @@ One engine, two property managers (16 units vs 500 units), three workflows:
 **Principle: the LLM proposes, code disposes.** Refund math, door rules, approval tiers and caps are deterministic code.
 An LLM (optional) may only suggest an intent and rephrase a reply; an output guard rejects any new number, amount or code.
 
+## Data layers (new)
+**Bronze** `data/docs/*.pdf|md` synthetic policy docs with section tags (§2.3) -> **Silver** LLM-extracted fields, each with a verbatim quote
+(`engine/extract.py`; `engine/packs.py::validate` rejects any quote not in the document or numbers not in the quote) -> **Gold** `gold/*.json`
+human-approved, versioned policy packs. The engine reads ONLY gold; every guardrail check shows the document + section it came from.
+Reservations come from `data/reservations.csv` (mock PMS export, row-level lineage). `data/past_tickets.csv` holds 50 tickets with gold labels for shadow replay.
+Regenerate everything: `python scripts/make_data.py`.
+
+## Live LLM (optional)
+Add `GEMINI_API_KEY` in Streamlit Cloud > Settings > Secrets. The app asks the API which models your key can use (model names change), so nothing is hardcoded.
+Without a key everything works; only extraction from *new* documents needs it (samples have a cached extraction).
+
 ## Run locally
 ```
 pip install -r requirements.txt
 streamlit run app.py
-python -m pytest -q          # 9 safety tests
+python -m pytest -q          # 16 tests (safety, grounding, replay)
 python -m evals.runner       # 48-case suite; exits non-zero on any unsafe action
 ```
 ## Run on GitHub (no install)

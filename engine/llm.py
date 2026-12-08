@@ -22,7 +22,7 @@ def available() -> str:
 def _call(prompt: str, system: str) -> str:
     prov = available()
     if prov == "anthropic":
-        body = {"model": os.environ.get("LLM_MODEL", "claude-haiku-5-5"), "max_tokens": 300,
+        body = {"model": os.environ.get("LLM_MODEL", "claude-haiku-5-5"), "max_tokens": 4000,
                 "system": system, "messages": [{"role": "user", "content": prompt}]}
         req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(body).encode(),
                                      headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"],
@@ -30,15 +30,54 @@ def _call(prompt: str, system: str) -> str:
         with urllib.request.urlopen(req, timeout=20) as r:
             return json.loads(r.read())["content"][0]["text"]
     if prov == "gemini":
-        model = os.environ.get("LLM_MODEL", "gemini-2.0-flash")   # verify current free-tier model name
-        url = (f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-               f"?key={os.environ['GEMINI_API_KEY']}")
-        body = {"systemInstruction": {"parts": [{"text": system}]},
-                "contents": [{"parts": [{"text": prompt}]}]}
-        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"content-type": "application/json"})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            return json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"]
+        return _gemini(prompt, system, json_mode=False)
     raise RuntimeError("no LLM key configured")
+
+
+LAST_MODEL = ""          # which model actually answered (shown in the UI)
+_MODELS: list = []
+
+
+def gemini_models() -> list:
+    """Ask the API which models THIS key can use (model names change; hardcoding goes stale). Cheapest first."""
+    global _MODELS
+    if _MODELS:
+        return _MODELS
+    key = os.environ["GEMINI_API_KEY"]
+    with urllib.request.urlopen(f"https://generativelanguage.googleapis.com/v1beta/models?key={key}&pageSize=200", timeout=15) as r:
+        items = json.loads(r.read()).get("models", [])
+    ok = [m["name"].split("/")[-1] for m in items if "generateContent" in m.get("supportedGenerationMethods", [])
+          and "flash" in m["name"] and not re.search(r"image|tts|audio|live|robotics|embed|omni|transcribe|computer|thinking-exp|-exp", m["name"])]
+    ok.sort(key=lambda n: (0 if "lite" in n else 1, n))
+    first = os.environ.get("LLM_MODEL")
+    _MODELS = ([first] if first else []) + [m for m in ok if m != first]
+    return _MODELS
+
+
+def _gemini(prompt: str, system: str, json_mode: bool) -> str:
+    global LAST_MODEL
+    key, err = os.environ["GEMINI_API_KEY"], None
+    for model in gemini_models()[:4]:                 # try a few models; free tiers differ per model
+        body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"parts": [{"text": prompt}]}]}
+        if json_mode:
+            body["generationConfig"] = {"responseMimeType": "application/json"}
+        req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}",
+                                     data=json.dumps(body).encode(), headers={"content-type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                LAST_MODEL = model
+                return json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"]
+        except Exception as e:                        # 404 / 429 / quota -> next model
+            err = f"{model}: {e}"
+    raise RuntimeError(f"all Gemini models failed ({err})")
+
+
+def generate_json(prompt: str, system: str) -> dict:
+    """Ask for a JSON object; parse defensively."""
+    prov = available()
+    out = _gemini(prompt, system, True) if prov == "gemini" else _call(prompt + "\nReturn ONLY a JSON object.", system)
+    out = re.sub(r"^```(?:json)?|```$", "", out.strip(), flags=re.M).strip()
+    return json.loads(out)
 
 
 def classify(message: str) -> str | None:

@@ -49,7 +49,7 @@ def plan_cancel(c: Ctx) -> Plan:
     pol = compute_refund(t, res, req.now)
     actions = [Action("cancel_booking", why="Guest asked to cancel; reservation is cancellable")]
     if pol["net"] > 0:
-        actions.append(Action("refund", pol["net"], {"rule": pol["rule"]}, "Policy refund, computed in code"))
+        actions.append(Action("refund", pol["net"], {"rule": pol["rule_cite"], "field": "cancellation"}, "Policy refund, computed in code"))
     facts = {"pol": pol, "exception": 0.0}
     gap = round(pol["full_base_remaining"] - pol["net"], 2)
     if nlu.hardship_claimed(req.message) and gap > 0:

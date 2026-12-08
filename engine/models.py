@@ -23,6 +23,7 @@ class Reservation:
     code_resends: int = 0
     unlocks: int = 0
     prev_night_vacant: bool = True
+    source: str = ""            # lineage: where this row came from
 
     @property
     def nights(self) -> int:

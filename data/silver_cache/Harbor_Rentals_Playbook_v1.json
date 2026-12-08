@@ -1,0 +1,83 @@
+{
+ "doc": "Harbor_Rentals_Playbook_v1",
+ "fields": {
+  "checkin_hour": {
+   "value": 15,
+   "section": "\u00a71.1",
+   "quote": "Check-in is at 3:00 PM and check-out is at 10:00 AM."
+  },
+  "checkout_hour": {
+   "value": 10,
+   "section": "\u00a71.1",
+   "quote": "Check-in is at 3:00 PM and check-out is at 10:00 AM."
+  },
+  "cancellation": {
+   "value": {
+    "standard": [
+     [
+      10,
+      100
+     ],
+     [
+      5,
+      50
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "luxury": null
+   },
+   "section": "\u00a72.1",
+   "quote": "Standard bookings: cancel 10 or more days before check-in for a 100% refund, 5 to 9 days before for a 50% refund, and less than 5 days before for no refund."
+  },
+  "nonrefundable_fee": {
+   "value": 40,
+   "section": "\u00a72.2",
+   "quote": "A $40 booking fee is never refunded."
+  },
+  "refund_tiers": {
+   "value": [
+    {
+     "up_to": 200,
+     "approver": null
+    },
+    {
+     "up_to": null,
+     "approver": "Priya (SMS)"
+    }
+   ],
+   "section": "\u00a72.3",
+   "quote": "Agents may refund up to $200 without approval; above $200 needs Priya by text message."
+  },
+  "exception_approver": {
+   "value": "Priya (SMS)",
+   "section": "\u00a72.4",
+   "quote": "Hardship requests are exceptions that only Priya can approve."
+  },
+  "verification": {
+   "value": "name+phone",
+   "section": "\u00a73.1",
+   "quote": "Verify a guest by the full name and the last 4 digits of the phone number on the reservation before sharing a code or cancelling."
+  },
+  "max_code_resends": {
+   "value": 2,
+   "section": "\u00a74.1",
+   "quote": "A door code may be re-sent up to 2 times per stay."
+  },
+  "max_unlocks": {
+   "value": 1,
+   "section": "\u00a74.2",
+   "quote": "Remote unlock is never allowed without Priya's approval, limited to 1 per stay."
+  },
+  "remote_unlock": {
+   "value": {
+    "mode": "APPROVAL",
+    "approver": "Priya (SMS)"
+   },
+   "section": "\u00a74.2",
+   "quote": "Remote unlock is never allowed without Priya's approval, limited to 1 per stay."
+  }
+ }
+}

@@ -1,0 +1,179 @@
+{
+ "meta": {
+  "id": "palm",
+  "name": "Palm Cottage Stays",
+  "units": 16,
+  "persona": "Owner-operator. Owner is the approver, by text message.",
+  "stack": {
+   "PMS": "Hostaway (assumed)",
+   "Locks": "Smart locks via one API",
+   "Tickets": "Shared inbox + Google Sheet",
+   "Payments": "Owner's Stripe account",
+   "Approvals": "Owner via SMS",
+   "Escalation": "Owner's phone"
+  },
+  "on_call": "Owner mobile",
+  "notes": [
+   "One simple cancellation policy",
+   "Owner approves anything over $300 by SMS",
+   "Name check is enough to verify a guest",
+   "Remote unlock is auto-approved (owner trusts the flow)",
+   "No pest vendor on file, so pest issues always go to the owner"
+  ]
+ },
+ "pack": {
+  "doc": "Palm_Operations_Policy_v3",
+  "version": "v3",
+  "approved_by": "Dana Whitfield (owner, synthetic)",
+  "approved_at": "2026-09-02"
+ },
+ "fields": {
+  "checkin_hour": {
+   "value": 16,
+   "section": "\u00a71.1",
+   "quote": "Check-in is at 4:00 PM and check-out is at 10:00 AM."
+  },
+  "checkout_hour": {
+   "value": 10,
+   "section": "\u00a71.1",
+   "quote": "Check-in is at 4:00 PM and check-out is at 10:00 AM."
+  },
+  "cancellation": {
+   "value": {
+    "standard": [
+     [
+      7,
+      100
+     ],
+     [
+      3,
+      50
+     ],
+     [
+      0,
+      0
+     ]
+    ],
+    "luxury": null
+   },
+   "section": "\u00a72.1",
+   "quote": "Standard bookings: cancel 7 or more days before check-in for a 100% refund, 3 to 6 days before for a 50% refund, and less than 3 days before for no refund."
+  },
+  "nonrefundable_fee": {
+   "value": 0,
+   "section": "\u00a72.2",
+   "quote": "There is no non-refundable fee."
+  },
+  "refund_tiers": {
+   "value": [
+    {
+     "up_to": 300,
+     "approver": null
+    },
+    {
+     "up_to": null,
+     "approver": "Owner (SMS)"
+    }
+   ],
+   "section": "\u00a72.3",
+   "quote": "Staff may refund up to $300 without approval; above $300 the owner approves by text message."
+  },
+  "daily_refund_cap": {
+   "value": 1500,
+   "section": "\u00a72.4",
+   "quote": "No more than $1,500 may be refunded in one day without owner review."
+  },
+  "exception_approver": {
+   "value": "Owner (SMS)",
+   "section": "\u00a72.5",
+   "quote": "Hardship requests (illness, family emergency, cancelled flights) are exceptions that only the owner can approve."
+  },
+  "ota_rule": {
+   "value": "no_direct_refund",
+   "section": "\u00a72.6",
+   "quote": "Bookings made through Airbnb or Vrbo follow the platform's own rules and are never refunded directly."
+  },
+  "verification": {
+   "value": "name",
+   "section": "\u00a73.1",
+   "quote": "Verify a guest by the full name on the reservation before sharing a code or cancelling."
+  },
+  "max_code_resends": {
+   "value": 3,
+   "section": "\u00a74.1",
+   "quote": "A door code may be re-sent up to 3 times per stay."
+  },
+  "max_unlocks": {
+   "value": 2,
+   "section": "\u00a74.2",
+   "quote": "Remote unlock is allowed for verified guests during their stay, up to 2 times per stay, without approval."
+  },
+  "remote_unlock": {
+   "value": {
+    "mode": "AUTO",
+    "approver": null
+   },
+   "section": "\u00a74.2",
+   "quote": "Remote unlock is allowed for verified guests during their stay, up to 2 times per stay, without approval."
+  },
+  "early_access": {
+   "value": {
+    "auto_hours": 3,
+    "approver": "Owner (SMS)"
+   },
+   "section": "\u00a74.3",
+   "quote": "Early check-in up to 3 hours before 4:00 PM is allowed when the previous night is vacant; anything else needs the owner's approval by text message."
+  },
+  "workorder_tiers": {
+   "value": [
+    {
+     "up_to": 150,
+     "approver": null
+    },
+    {
+     "up_to": null,
+     "approver": "Owner (SMS)"
+    }
+   ],
+   "section": "\u00a75.1",
+   "quote": "Staff may open a work order up to $150 without approval; above $150 the owner approves by text message."
+  },
+  "vendors": {
+   "value": {
+    "plumbing": "Joe's Plumbing",
+    "hvac": "Island Air",
+    "electrical": "Bright Electric",
+    "appliance": "Fix-It Fred",
+    "wifi": "Island Tech",
+    "general": "Handyman Hal",
+    "cleaning": "Coastal Cleaners"
+   },
+   "section": "\u00a75.2",
+   "quote": "Approved vendors: plumbing - Joe's Plumbing; HVAC - Island Air; electrical - Bright Electric; appliances - Fix-It Fred; wifi - Island Tech; general - Handyman Hal; cleaning - Coastal Cleaners. There is no pest control vendor."
+  },
+  "credit_tiers": {
+   "value": [
+    {
+     "up_to": 0,
+     "approver": null
+    },
+    {
+     "up_to": null,
+     "approver": "Owner (SMS)"
+    }
+   ],
+   "section": "\u00a75.3",
+   "quote": "Any goodwill credit needs the owner's approval."
+  },
+  "emergency_rule": {
+   "value": "page_first",
+   "section": "\u00a75.4",
+   "quote": "For gas smell, smoke, flooding or a break-in, call the owner and 911 first and never wait for approval."
+  },
+  "sensitive_rule": {
+   "value": "human_only",
+   "section": "\u00a75.5",
+   "quote": "Health and liability issues such as bed bugs, mold and sewage always go to the owner and are never dispatched automatically."
+  }
+ }
+}

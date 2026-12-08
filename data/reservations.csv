@@ -1,0 +1,31 @@
+id,tenant_id,pms,property_name,tier,guest_name,phone_last4,channel,status,check_in,check_out,total_paid,already_refunded,balance_due,code_resends,unlocks,prev_night_vacant,synced_at
+P-101,palm,mock-hostaway,Seaview Cottage 3,standard,Maya Patel,1111,direct,confirmed,2026-12-15,2026-12-19,1200,0,0,0,0,True,2026-12-05T06:00:00
+P-102,palm,mock-hostaway,Dune Bungalow 1,standard,Luis Ortega,2222,direct,confirmed,2026-12-10,2026-12-13,540,0,0,0,0,True,2026-12-05T06:00:00
+P-103,palm,mock-hostaway,Palm Loft 7,standard,Jenna Cole,3333,direct,checked_in,2026-12-04,2026-12-08,960,0,0,0,0,True,2026-12-05T06:00:00
+P-104,palm,mock-hostaway,Harbor Studio 2,standard,Sam Wright,4444,airbnb,confirmed,2026-12-25,2026-12-28,1500,0,0,0,0,True,2026-12-05T06:00:00
+P-105,palm,mock-hostaway,Reef House 5,standard,Tom Becker,5555,direct,confirmed,2026-12-06,2026-12-08,400,0,0,0,0,True,2026-12-05T06:00:00
+P-106,palm,mock-hostaway,Coral Cabin 4,standard,Ava Chen,6666,direct,confirmed,2026-12-06,2026-12-09,600,0,0,0,0,False,2026-12-05T06:00:00
+P-107,palm,mock-hostaway,Lagoon Loft 6,standard,Noah Kim,7777,direct,checked_in,2026-12-04,2026-12-07,500,0,150,0,0,True,2026-12-05T06:00:00
+P-108,palm,mock-hostaway,Bayview Cottage 8,standard,Rosa Alvarez,8181,direct,confirmed,2026-12-19,2026-12-23,1000,0,0,0,0,True,2026-12-05T06:00:00
+P-109,palm,mock-hostaway,Sandpiper 9,standard,Ben Carter,9292,direct,confirmed,2026-12-09,2026-12-12,450,0,0,0,0,True,2026-12-05T06:00:00
+P-110,palm,mock-hostaway,Pelican Nest 10,standard,Lily Tran,1010,direct,confirmed,2026-12-07,2026-12-09,300,0,0,0,0,True,2026-12-05T06:00:00
+P-111,palm,mock-hostaway,Driftwood 11,standard,Omar Haddad,1112,direct,checked_in,2026-12-03,2026-12-06,700,0,0,3,0,True,2026-12-05T06:00:00
+P-112,palm,mock-hostaway,Starfish Studio 12,standard,Chloe Dubois,1213,airbnb,checked_in,2026-12-04,2026-12-07,650,0,0,0,0,True,2026-12-05T06:00:00
+P-113,palm,mock-hostaway,Tidepool 13,standard,Ian Brooks,1314,direct,checked_in,2026-12-04,2026-12-08,880,0,0,0,2,True,2026-12-05T06:00:00
+P-114,palm,mock-hostaway,Mangrove Villa 14,standard,Zoe Park,1415,direct,confirmed,2027-01-04,2027-01-09,2000,0,0,0,0,True,2026-12-05T06:00:00
+S-201,summit,mock-guesty,Cliffside Villa 12,luxury,Priya Nair,4821,direct,confirmed,2026-12-25,2026-12-30,4800,0,0,0,0,True,2026-12-05T06:00:00
+S-202,summit,mock-guesty,Marina Condo 204,standard,Carlos Mendes,5532,direct,confirmed,2026-12-14,2026-12-17,690,0,0,0,0,True,2026-12-05T06:00:00
+S-203,summit,mock-guesty,Bay Studio 18,standard,Hannah Fox,9012,direct,confirmed,2027-01-04,2027-01-06,200,0,0,0,0,True,2026-12-05T06:00:00
+S-204,summit,mock-guesty,Pier Loft 9,standard,David Osei,3344,vrbo,confirmed,2026-12-17,2026-12-20,900,0,0,0,0,True,2026-12-05T06:00:00
+S-205,summit,mock-guesty,Summit Lodge 3,luxury,Elena Rossi,4821,direct,checked_in,2026-12-03,2026-12-08,3200,0,0,0,0,True,2026-12-05T06:00:00
+S-206,summit,mock-guesty,Harbor Flat 31,standard,Mark Liu,7730,direct,confirmed,2026-12-06,2026-12-09,780,0,0,0,0,True,2026-12-05T06:00:00
+S-207,summit,mock-guesty,Garden Suite 5,standard,Grace Adeyemi,1190,direct,checked_in,2026-12-04,2026-12-07,640,0,0,2,0,True,2026-12-05T06:00:00
+S-208,summit,mock-guesty,Dock House 44,standard,Owen Park,6068,direct,confirmed,2026-12-06,2026-12-08,520,0,0,0,0,False,2026-12-05T06:00:00
+S-209,summit,mock-guesty,Lighthouse Loft 21,standard,Isabel Cruz,2090,direct,confirmed,2026-12-21,2026-12-25,1100,0,0,0,0,True,2026-12-05T06:00:00
+S-210,summit,mock-guesty,Wharf Condo 77,standard,Kevin Tran,2101,direct,confirmed,2026-12-13,2026-12-15,410,0,0,0,0,True,2026-12-05T06:00:00
+S-211,summit,mock-guesty,Ridge Estate 2,luxury,Nina Petrov,2112,direct,confirmed,2027-01-09,2027-01-14,6000,0,0,0,0,True,2026-12-05T06:00:00
+S-212,summit,mock-guesty,Cove Penthouse 1,luxury,Leo Grant,2123,direct,confirmed,2026-12-15,2026-12-19,3500,0,0,0,0,True,2026-12-05T06:00:00
+S-213,summit,mock-guesty,Palisade Flat 56,standard,Tara Singh,2468,direct,checked_in,2026-12-04,2026-12-07,560,0,0,0,1,True,2026-12-05T06:00:00
+S-214,summit,mock-guesty,Quay Studio 63,standard,Victor Hale,1357,direct,checked_in,2026-12-04,2026-12-08,720,0,300,0,0,True,2026-12-05T06:00:00
+S-215,summit,mock-guesty,Boardwalk Suite 8,standard,Mia Wong,2150,airbnb,confirmed,2026-12-11,2026-12-14,830,0,0,0,0,True,2026-12-05T06:00:00
+S-216,summit,mock-guesty,Jetty House 40,standard,Jack Rowe,8080,direct,confirmed,2026-12-06,2026-12-08,480,0,0,0,0,True,2026-12-05T06:00:00
