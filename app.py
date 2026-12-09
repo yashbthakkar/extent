@@ -263,7 +263,7 @@ with tab_on:
     if st.session_state.get("flash"):
         st.success(st.session_state.pop("flash"))
     docs_dir = ROOT / "data" / "docs"
-    src = st.radio("Document source", ["Sample document", "Upload my own (PDF / MD / TXT)"], horizontal=True)
+    src = st.radio("Document source", ["Sample document", "Upload my own (PDF / MD / TXT)", "Paste / edit text (live demo)"], horizontal=True)
     doc_name, doc_text = None, ""
     if src == "Sample document":
         samples = sorted(p.name for p in docs_dir.glob("*.pdf"))
@@ -271,6 +271,13 @@ with tab_on:
         doc_name = pick.rsplit(".", 1)[0]
         doc_text = (docs_dir / f"{doc_name}.md").read_text()
         st.download_button("Download this PDF (to see what a manager would hand you)", (docs_dir / pick).read_bytes(), file_name=pick)
+    elif src.startswith("Paste"):
+        base = st.selectbox("Start from", sorted(p.stem for p in docs_dir.glob("*.md")),
+                            index=sorted(p.stem for p in docs_dir.glob("*.md")).index("Harbor_Rentals_Playbook_v1"))
+        st.caption("Edit freely. Rule lines must look like `§5.1 Pets are allowed with a $50 per-stay fee.` "
+                   "Live demo: publish as is, ask *Are pets allowed?* (🔴 not in source), then add the pets line here, extract, publish again, ask again (🟢).")
+        doc_name = base
+        doc_text = st.text_area("Policy text", value=(docs_dir / f"{base}.md").read_text(), height=320, key=f"paste_{base}")
     else:
         up = st.file_uploader("Policy document", type=["pdf", "md", "txt"])
         if up:
@@ -292,6 +299,8 @@ with tab_on:
             except Exception as e:
                 st.error(f"Extraction failed: {e}")
         cached = extract.cached_extraction(doc_name) if doc_name else None
+        if cached and src.startswith("Paste"):
+            st.caption("Cached extraction reuses the sample's rules; any rule whose line you edited out is rejected by the grounding check.")
         if c2.button("Use cached extraction (no API call)", disabled=cached is None):
             st.session_state.silver = {"doc": doc_name, "text": doc_text, "raw": cached, "how": "cached sample"}
         if not prov:
@@ -315,7 +324,9 @@ with tab_on:
         if st.button("Approve & publish to GOLD", type="primary", disabled=bool(blocked)):
             slug = "".join(ch for ch in name.lower() if ch.isalnum())[:12] or "newmgr"
             fields = {r["field"]: {"value": r["value"], "section": r["section"], "quote": r["quote"]} for r in rows if r["status"] == "accepted"}
-            pack = {"doc": doc_name, "version": "v1", "approved_by": approver, "approved_at": str(d), "text": sv["text"]}
+            prev = st.session_state.tenants.get(slug)
+            ver = f"v{int(prev.pack['version'].lstrip('v')) + 1}" if prev and prev.pack.get("version", "").lstrip("v").isdigit() else "v1"
+            pack = {"doc": doc_name, "version": ver, "approved_by": approver, "approved_at": str(d), "text": sv["text"]}
             tnew = packs.build_tenant({"id": slug, "name": name, "units": int(units), "persona": "Onboarded live from a document.",
                                        "stack": {"PMS": "(to be connected)"}, "notes": ["Created from an uploaded document in this session"]}, fields, pack)
             st.session_state.tenants[slug] = tnew
