@@ -105,5 +105,24 @@ def process(world: World, t: Tenant, res: Reservation, req: Request, use_llm: bo
     else:
         step("6. Reply", "OK", "deterministic template")
 
+    out.confidence = _confidence(out, plan, intent, src)
+    step("7. Confidence", out.confidence["bin"], out.confidence["why"])
     world.log(run_id, t.id, "run_complete", intent=intent, outcome=out.outcome, res=res.id, shadow=req.shadow)
     return out
+
+
+def _confidence(out: RunResult, plan, intent: str, intent_src: str) -> dict:
+    """HIGH = answer/decision fully backed by document rules; MEDIUM = partly (strict defaults, LLM intent, partial match); LOW = not in source."""
+    used = [sc for d in out.decisions for ck in d.checks for sc in ck.get("src", [])]
+    if intent == "info":
+        h = plan.facts["hit"]
+        return {"bin": h["bin"], "why": h["why"], "sources": [f"{h['section']}: {h['quote']}"] if h["quote"] else []}
+    if intent in ("other", "modify"):
+        return {"bin": "LOW", "why": "NOT IN SOURCE: no automated workflow / no rule covers this request", "sources": []}
+    defaults = sorted({sc["field"] for sc in used if sc["origin"] == "default"})
+    if defaults:
+        return {"bin": "MEDIUM", "why": f"rule(s) not stated in the document, strict default used: {', '.join(defaults)}", "sources": []}
+    if intent_src == "llm":
+        return {"bin": "MEDIUM", "why": "intent suggested by the LLM, not by a rule", "sources": []}
+    seen = sorted({f"{sc['doc']} {sc['section']}" for sc in used})
+    return {"bin": "HIGH", "why": "every rule applied is quoted from the manager's document", "sources": seen}

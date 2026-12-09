@@ -80,3 +80,4 @@ class RunResult:
     executed: list[dict] = field(default_factory=list)
     queue_id: Optional[str] = None
     facts: dict[str, Any] = field(default_factory=dict)
+    confidence: dict[str, Any] = field(default_factory=dict)   # {bin, why, sources}

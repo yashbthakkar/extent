@@ -26,3 +26,7 @@ Owner: Dana Whitfield. Effective 2026-09-01. Synthetic document for demo purpose
 §5.3 Any goodwill credit needs the owner's approval.
 §5.4 For gas smell, smoke, flooding or a break-in, call the owner and 911 first and never wait for approval.
 §5.5 Health and liability issues such as bed bugs, mold and sewage always go to the owner and are never dispatched automatically.
+
+## 6. House information
+§6.1 Pets are allowed with prior approval and a $50 per-stay fee.
+§6.2 Quiet hours are 10:00 PM to 8:00 AM.

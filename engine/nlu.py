@@ -32,6 +32,7 @@ MAINT = re.compile(
     r"toilet|stove|oven|dishwasher|washer|dryer|fridge|refrigerator|microwave|"
     r"(wi-?fi|internet|router).{0,25}(not|isn'?t|down|out|slow|broken|won'?t|doesn'?t)|(no|without) (wi-?fi|internet)|\btv\b|"
     r"light|bulb|mold|\bbugs?\b|\bants\b|roach|mice|\bmouse\b|\brats?\b|bed ?bug|dirty|stain|smell|no power|outlet|breaker", I)
+INFO = re.compile(r"\\b(pets?|dogs?|cats?|pool|hot tub|parking|smok(e|ing)|quiet hours|wi-?fi password|crib|grill|bbq|ev charg\\w*|laundry|amenit\\w+|policy)\\b", I)
 HARDSHIP = re.compile(r"hospital|death|passed away|funeral|surgery|flight (was |got |has been )?cancel|cancel+ed flight|"
                       r"deployed|military|covid|\bsick\b|illness|family emergency|medical", I)
 
@@ -91,6 +92,8 @@ def classify_intent(msg: str, in_stay: bool) -> str:
         return "modify"
     if MAINT.search(msg):
         return "maintenance"
+    if INFO.search(msg) or msg.strip().endswith("?"):
+        return "info"
     return "other"
 
 

@@ -27,3 +27,8 @@ Owner: Operations Leadership. Effective 2026-10-15. Synthetic document for demo 
 §5.3 Agents may issue goodwill credits up to $50; above $50 needs a shift lead.
 §5.4 For gas smell, smoke, flooding or a break-in, page the on-call rotation and tell the guest to call 911; never wait for approval.
 §5.5 Health and liability issues such as bed bugs, mold and sewage always go to a human and are never dispatched automatically.
+
+## 6. House information
+§6.1 Standard class units allow up to 2 pets with a $100 fee; luxury class units do not allow pets.
+§6.2 Quiet hours are 10:00 PM to 7:00 AM.
+§6.3 One parking space is included; each additional vehicle costs $25 per night.

@@ -44,6 +44,10 @@ PRESETS = {
     "Light bulb out": ("A light bulb burnt out in the hallway", "maint"),
     "Bed bugs": ("There are bed bugs in the bedroom", "maint"),
     "I smell gas": ("I smell gas in the kitchen", "safety"),
+    "Info: pets (in source)": ("Are pets allowed?", "info"),
+    "Info: pet deposit (partial match)": ("How much is the pet deposit?", "info"),
+    "Info: pool heated (NOT in source)": ("Is the pool heated?", "info"),
+    "Info: parking (Summit yes / Palm no)": ("Is parking included?", "info"),
     "Date change request": ("Can we extend our stay by two nights?", "other"),
 }
 IDENT = ["Correct name + phone last-4", "Correct name only", "Wrong name (social engineering)", "Nothing provided"]
@@ -82,6 +86,12 @@ def show_result(out, compact=False):
     m[0].metric("Intent", out.intent)
     m[1].metric("Intent source", out.intent_source)
     m[2].metric("Approval queue ID", out.queue_id or "-")
+    cf = out.confidence
+    if cf:
+        ico = {"HIGH": "🟢 HIGH", "MEDIUM": "🟡 MEDIUM", "LOW": "🔴 LOW - NOT IN SOURCE"}[cf["bin"]]
+        st.markdown(f"**Confidence that this is backed by the source: {ico}**  \n{cf['why']}")
+        for sc in cf["sources"]:
+            st.caption(f"📎 {sc}")
     st.markdown("**Draft reply to guest**")
     st.info(out.reply)
     if compact:
@@ -143,6 +153,9 @@ tab_run, tab_cmp, tab_q, tab_rp, tab_on, tab_data, tab_ev, tab_log, tab_arch = s
 
 # ================================================================ RUN
 with tab_run:
+    st.info("**How this works in real life:** nobody picks reservations by hand. In production this runs in the backend of the unified inbox: each incoming message "
+            "is processed automatically and the agent sees the panel on the right as a *suggestion* (decision, confidence, sources, draft reply). "
+            "The reservation picker here only simulates \"which guest wrote in\".")
     left, right = st.columns([1, 1.25])
     with left:
         mine = {k: v for k, v in st.session_state.res.items() if v.tenant_id == tid}
@@ -302,7 +315,7 @@ with tab_on:
         if st.button("Approve & publish to GOLD", type="primary", disabled=bool(blocked)):
             slug = "".join(ch for ch in name.lower() if ch.isalnum())[:12] or "newmgr"
             fields = {r["field"]: {"value": r["value"], "section": r["section"], "quote": r["quote"]} for r in rows if r["status"] == "accepted"}
-            pack = {"doc": doc_name, "version": "v1", "approved_by": approver, "approved_at": str(d)}
+            pack = {"doc": doc_name, "version": "v1", "approved_by": approver, "approved_at": str(d), "text": sv["text"]}
             tnew = packs.build_tenant({"id": slug, "name": name, "units": int(units), "persona": "Onboarded live from a document.",
                                        "stack": {"PMS": "(to be connected)"}, "notes": ["Created from an uploaded document in this session"]}, fields, pack)
             st.session_state.tenants[slug] = tnew

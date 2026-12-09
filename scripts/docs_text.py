@@ -27,6 +27,10 @@ Owner: Dana Whitfield. Effective 2026-09-01. Synthetic document for demo purpose
 §5.3 Any goodwill credit needs the owner's approval.
 §5.4 For gas smell, smoke, flooding or a break-in, call the owner and 911 first and never wait for approval.
 §5.5 Health and liability issues such as bed bugs, mold and sewage always go to the owner and are never dispatched automatically.
+
+## 6. House information
+§6.1 Pets are allowed with prior approval and a $50 per-stay fee.
+§6.2 Quiet hours are 10:00 PM to 8:00 AM.
 """
 
 SUMMIT = """# Summit Coast Collection - Guest Operations Policy (v7)
@@ -58,6 +62,11 @@ Owner: Operations Leadership. Effective 2026-10-15. Synthetic document for demo 
 §5.3 Agents may issue goodwill credits up to $50; above $50 needs a shift lead.
 §5.4 For gas smell, smoke, flooding or a break-in, page the on-call rotation and tell the guest to call 911; never wait for approval.
 §5.5 Health and liability issues such as bed bugs, mold and sewage always go to a human and are never dispatched automatically.
+
+## 6. House information
+§6.1 Standard class units allow up to 2 pets with a $100 fee; luxury class units do not allow pets.
+§6.2 Quiet hours are 10:00 PM to 7:00 AM.
+§6.3 One parking space is included; each additional vehicle costs $25 per night.
 """
 
 HARBOR = """# Harbor House Rentals - Operations Playbook (v1)

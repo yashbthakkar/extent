@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from . import nlu
+from . import knowledge, nlu
 from .guardrails import Ctx
 from .models import Action
 from .policy import compute_refund
@@ -97,6 +97,12 @@ def build_plan(c: Ctx, intent: str) -> Plan:
         return Plan(escalate="No automated workflow for this request - route to agent with knowledge base")
     if intent == "emergency":
         return Plan(escalate="Possible safety emergency - page on-call, tell guest to get safe / call 911", priority="P1")
+    if intent == "info":
+        hit = knowledge.lookup(c.tenant, c.req.message)
+        if hit["bin"] == "HIGH":
+            return Plan(actions=[Action("log_note", why=f"answered from {hit['section']}")], facts={"hit": hit})
+        return Plan(escalate=f"Not fully covered by the manager's document ({hit['bin']}): ask the manager, do not guess",
+                    facts={"hit": hit})
     if intent == "maintenance":
         return plan_maintenance(c)
     # identity-gated workflows

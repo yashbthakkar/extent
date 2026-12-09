@@ -13,6 +13,12 @@ def compose(outcome: str, intent: str, c, plan, decisions: list, res_exec: list,
         ask = "the full name on the reservation" + (" and the last 4 digits of the phone number on file" if t.verification == "name+phone" else "")
         return f"{tag}Hi! Before I can help with your reservation I need to verify it's you. Could you confirm {ask}?"
 
+    if intent == "info":
+        h = f["hit"]
+        if outcome == "AUTO_RESOLVED":
+            return f"{tag}Hi {first}! {h['quote']} (Source: {t.pack.get('doc','policy')} {h['section']})"
+        return f"{tag}Thanks {first}, let me confirm that with the team and get right back to you."
+
     if outcome == "ESCALATED_TO_HUMAN":
         if intent == "emergency" or f.get("severity") == "emergency":
             return (f"{tag}Hi {first}, your safety comes first. If anyone is in danger, call 911 now and leave the property. "
